@@ -1,4 +1,6 @@
-# valtiopaivat persons
+[![.github/workflows/push.yml](https://github.com/swerik-project/valtiopaivat-persons/actions/workflows/push.yml/badge.svg)](https://github.com/swerik-project/valtiopaivat-persons/actions/workflows/push.yml)
+
+# Valtiopaivat Persons
 
 A repository for person-related metadata of the Diet of Finland.
 
