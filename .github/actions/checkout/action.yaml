@@ -6,7 +6,7 @@ runs:
     # PR checkout
     - name: Checkout PR head
       if: ${{ github.event_name == 'pull_request' }}
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         persist-credentials: false
         fetch-depth: 1
@@ -16,7 +16,7 @@ runs:
     # Normal checkout (push, workflow_dispatch, etc.)
     - name: Checkout current repo
       if: ${{ github.event_name != 'pull_request' }}
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         persist-credentials: false
         fetch-depth: 1
