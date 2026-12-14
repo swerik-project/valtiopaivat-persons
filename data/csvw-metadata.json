@@ -1,0 +1,437 @@
+{
+    "@context": [
+        "http://www.w3.org/ns/csvw",
+        {"@language": "en"}
+    ],
+    "@type": "TableGroup",
+    "dc:title": "Valtiopäivät person metadata",
+    "dc:description": "People, names, estates, meetings, representation, speakers, external identifiers and provenance for the Finnish Diet. Files and directories prefixed with an underscore are internal inputs or diagnostics and are excluded. Source conflicts and incomplete references are retained in the CSV files for the integrity tests to diagnose.",
+    "dialect": {
+        "encoding": "utf-8",
+        "delimiter": ",",
+        "quoteChar": "\"",
+        "doubleQuote": true,
+        "header": true,
+        "trim": false
+    },
+    "null": [""],
+    "tables": [
+        {
+            "url": "estate.csv",
+            "dc:title": "Estates",
+            "dc:description": "The four estates, their names and the titles used for their speakers in English, Finnish and Swedish. The _se column suffix denotes Swedish; its language code is sv.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "estate_id",
+                        "titles": "estate_id",
+                        "dc:description": "Project identifier for an estate, referenced by memberships and speakers.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "name_en",
+                        "titles": "name_en",
+                        "dc:description": "English name of the estate.",
+                        "datatype": "string",
+                        "lang": "en",
+                        "required": true
+                    },
+                    {
+                        "name": "name_fi",
+                        "titles": "name_fi",
+                        "dc:description": "Finnish name of the estate.",
+                        "datatype": "string",
+                        "lang": "fi",
+                        "required": true
+                    },
+                    {
+                        "name": "name_se",
+                        "titles": "name_se",
+                        "dc:description": "Swedish name of the estate.",
+                        "datatype": "string",
+                        "lang": "sv",
+                        "required": true
+                    },
+                    {
+                        "name": "speaker_alias_en",
+                        "titles": "speaker_alias_en",
+                        "dc:description": "English title used for the speaker of the estate.",
+                        "datatype": "string",
+                        "lang": "en"
+                    },
+                    {
+                        "name": "speaker_alias_se",
+                        "titles": "speaker_alias_se",
+                        "dc:description": "Swedish title used for the speaker of the estate.",
+                        "datatype": "string",
+                        "lang": "sv"
+                    },
+                    {
+                        "name": "speaker_alias_fi",
+                        "titles": "speaker_alias_fi",
+                        "dc:description": "Finnish title used for the speaker of the estate.",
+                        "datatype": "string",
+                        "lang": "fi"
+                    }
+                ],
+                "primaryKey": "estate_id",
+                "rowTitles": "name_en"
+            }
+        },
+        {
+            "url": "external-identifiers.csv",
+            "dc:title": "External identifiers",
+            "dc:description": "Links from project person identifiers to Wikidata entities and Wikipedia articles. A person may have identifiers from multiple authorities and articles in multiple languages.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the person associated with the external identifier.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "external_id",
+                        "titles": "external_id",
+                        "dc:description": "Wikidata Q identifier for authority WikiData, or an absolute article URL for authority Wikipedia.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "authority",
+                        "titles": "authority",
+                        "dc:description": "Authority issuing the external identifier: WikiData or Wikipedia, with this capitalization.",
+                        "datatype": {"base": "string", "format": "^(WikiData|Wikipedia)$"},
+                        "required": true
+                    }
+                ],
+                "primaryKey": ["person_id", "external_id", "authority"],
+                "rowTitles": "external_id",
+                "foreignKeys": [
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        },
+        {
+            "url": "meeting.csv",
+            "dc:title": "Diet meetings",
+            "dc:description": "Diet meetings with inclusive start and end dates and names in English and Finnish.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "meeting_id",
+                        "titles": "meeting_id",
+                        "dc:description": "Project identifier for a Diet meeting.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "start",
+                        "titles": "start",
+                        "dc:description": "First day of the meeting, inclusive, in YYYY-MM-DD format.",
+                        "datatype": {"base": "date", "format": "yyyy-MM-dd"},
+                        "required": true
+                    },
+                    {
+                        "name": "end",
+                        "titles": "end",
+                        "dc:description": "Last day of the meeting, inclusive, in YYYY-MM-DD format.",
+                        "datatype": {"base": "date", "format": "yyyy-MM-dd"},
+                        "required": true
+                    },
+                    {
+                        "name": "name_en",
+                        "titles": "name_en",
+                        "dc:description": "English name of the meeting.",
+                        "datatype": "string",
+                        "lang": "en",
+                        "required": true
+                    },
+                    {
+                        "name": "name_fi",
+                        "titles": "name_fi",
+                        "dc:description": "Finnish name of the meeting.",
+                        "datatype": "string",
+                        "lang": "fi",
+                        "required": true
+                    }
+                ],
+                "primaryKey": "meeting_id",
+                "rowTitles": "name_en"
+            }
+        },
+        {
+            "url": "name.csv",
+            "dc:title": "Person names",
+            "dc:description": "Names and aliases linked to project person identifiers. Exactly one row per person is marked as primary; other spellings and aliases are retained. The per-person primary-name count is checked by test/names.py and cannot be expressed as a CSVW primary key.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the person named by this row.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "name",
+                        "titles": "name",
+                        "dc:description": "A recorded name or alias, including source spelling and OCR variants.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "is_primary",
+                        "titles": "is_primary",
+                        "dc:description": "True for the selected primary name, false for other names of the person.",
+                        "datatype": {"base": "boolean", "format": "true|false"},
+                        "required": true
+                    }
+                ],
+                "primaryKey": ["person_id", "name"],
+                "rowTitles": "name",
+                "foreignKeys": [
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        },
+        {
+            "url": "person.csv",
+            "dc:title": "People",
+            "dc:description": "Compiled people and their recorded life dates and places. Dates retain their source precision as YYYY, YYYY-MM or YYYY-MM-DD strings. Unknown dates and places are empty; names and external identifiers are stored in separate tables.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project primary identifier for a person, used by the related tables.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "born",
+                        "titles": "born",
+                        "dc:description": "Birth date at recorded precision: YYYY, YYYY-MM or YYYY-MM-DD. A year-only date does not imply January 1.",
+                        "datatype": {"base": "string", "format": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}
+                    },
+                    {
+                        "name": "dead",
+                        "titles": "dead",
+                        "dc:description": "Death date at recorded precision: YYYY, YYYY-MM or YYYY-MM-DD. May be present without a birth date.",
+                        "datatype": {"base": "string", "format": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}
+                    },
+                    {
+                        "name": "place_of_birth",
+                        "titles": "place_of_birth",
+                        "dc:description": "Wikidata Q identifier for the recorded birthplace, when known.",
+                        "datatype": {"base": "string", "format": "^Q[1-9][0-9]*$"}
+                    },
+                    {
+                        "name": "place_of_death",
+                        "titles": "place_of_death",
+                        "dc:description": "Wikidata Q identifier for the recorded place of death, when known.",
+                        "datatype": {"base": "string", "format": "^Q[1-9][0-9]*$"}
+                    }
+                ],
+                "primaryKey": "person_id",
+                "rowTitles": "person_id"
+            }
+        },
+        {
+            "url": "representative_in.csv",
+            "dc:title": "Estate memberships by meeting",
+            "dc:description": "Source claims that a person represented an estate at a Diet meeting. Conflicting estates, implausible ages, unknown meeting labels and empty meeting references are retained for integrity testing.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the representative.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "meeting_id",
+                        "titles": "meeting_id",
+                        "dc:description": "Referenced meeting identifier. Unresolved source labels are preserved verbatim; empty values indicate that the source did not identify a meeting.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "estate_id",
+                        "titles": "estate_id",
+                        "dc:description": "Identifier of the estate represented at the meeting.",
+                        "datatype": "string",
+                        "required": true
+                    }
+                ],
+                "primaryKey": ["person_id", "meeting_id", "estate_id"],
+                "rowTitles": "person_id",
+                "foreignKeys": [
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}},
+                    {"columnReference": "meeting_id", "reference": {"resource": "meeting.csv", "columnReference": "meeting_id"}},
+                    {"columnReference": "estate_id", "reference": {"resource": "estate.csv", "columnReference": "estate_id"}}
+                ]
+            }
+        },
+        {
+            "url": "sources.csv",
+            "dc:title": "Data provenance",
+            "dc:description": "Evidence for individual data points, identified by table basename, person identifier and column name. Multiple sources may support one data point. The page is optional, so this table has no declared primary key; complete rows are deduplicated by the generator.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "csv",
+                        "titles": "csv",
+                        "dc:description": "Basename of the table containing the supported datum, without the .csv extension; currently person.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the person whose datum is supported.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "column",
+                        "titles": "column",
+                        "dc:description": "Name of the supported column in the table identified by csv. The table and column references are checked by the integrity tests.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "source",
+                        "titles": "source",
+                        "dc:description": "Source identifier: a Wikidata Q identifier, Wikipedia article URL, biobook XML filename or project input-file path. Biobook filenames are relative to valtiopaivat-biobooks/data/; project paths are relative to the corpus root.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "page",
+                        "titles": "page",
+                        "dc:description": "Optional biobook page image reference taken from TEI pb/@facs, with the valtiopaivat-biobooks-alto/data/ prefix removed. Empty for sources without page references.",
+                        "datatype": "string"
+                    }
+                ],
+                "rowTitles": "source",
+                "foreignKeys": [
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        },
+        {
+            "url": "speaker.csv",
+            "dc:title": "Estate speakers",
+            "dc:description": "Speakers or presiding officers of estates at Diet meetings. Optional start and end dates distinguish changes during a meeting. Some person identifiers are unassigned; no primary key is declared for speaker terms.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "estate_id",
+                        "titles": "estate_id",
+                        "dc:description": "Identifier of the estate whose speaker is listed.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "meeting_id",
+                        "titles": "meeting_id",
+                        "dc:description": "Identifier of the meeting at which the person served as speaker. Unresolved or misspelled references are retained for integrity testing.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "speaker_name",
+                        "titles": "speaker_name",
+                        "dc:description": "Name of the speaker as recorded in the source.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the speaker, when assigned.",
+                        "datatype": "string"
+                    },
+                    {
+                        "name": "start",
+                        "titles": "start",
+                        "dc:description": "Optional inclusive start of the speaker's term, at recorded precision YYYY, YYYY-MM or YYYY-MM-DD. Empty means the term boundary is unspecified.",
+                        "datatype": {"base": "string", "format": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}
+                    },
+                    {
+                        "name": "end",
+                        "titles": "end",
+                        "dc:description": "Optional inclusive end of the speaker's term, at recorded precision YYYY, YYYY-MM or YYYY-MM-DD. Empty means the term boundary is unspecified.",
+                        "datatype": {"base": "string", "format": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}
+                    }
+                ],
+                "rowTitles": "speaker_name",
+                "foreignKeys": [
+                    {"columnReference": "estate_id", "reference": {"resource": "estate.csv", "columnReference": "estate_id"}},
+                    {"columnReference": "meeting_id", "reference": {"resource": "meeting.csv", "columnReference": "meeting_id"}},
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        },
+        {
+            "url": "wiki-id-map.csv",
+            "dc:title": "Legacy Wikidata identifier mapping",
+            "dc:description": "Earlier unambiguous mappings between project person identifiers and Wikidata entities. This legacy table may have less coverage than external-identifiers.csv.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "person_id",
+                        "titles": "person_id",
+                        "dc:description": "Project identifier of the mapped person.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "wiki_id",
+                        "titles": "wiki_id",
+                        "dc:description": "Wikidata Q identifier assigned to the person by the earlier mapping process.",
+                        "datatype": {"base": "string", "format": "^Q[1-9][0-9]*$"},
+                        "required": true
+                    }
+                ],
+                "primaryKey": "person_id",
+                "rowTitles": "wiki_id",
+                "foreignKeys": [
+                    {"columnReference": "person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        },
+        {
+            "url": "wikipedia-url.csv",
+            "dc:title": "Legacy Wikipedia article mapping",
+            "dc:description": "Earlier links between project person identifiers and Wikipedia article references. A person may have more than one article. The legacy person identifier column is named swerik_person_id; the broader identifier table is external-identifiers.csv.",
+            "tableSchema": {
+                "columns": [
+                    {
+                        "name": "swerik_person_id",
+                        "titles": "swerik_person_id",
+                        "dc:description": "Project person identifier under its legacy column name; references person.csv person_id.",
+                        "datatype": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "wikipedia_url",
+                        "titles": "wikipedia_url",
+                        "dc:description": "Wikipedia article URL or relative /wiki/ reference. Relative article references belong to Finnish Wikipedia, https://fi.wikipedia.org.",
+                        "datatype": "anyURI",
+                        "required": true
+                    }
+                ],
+                "primaryKey": "wikipedia_url",
+                "rowTitles": "wikipedia_url",
+                "foreignKeys": [
+                    {"columnReference": "swerik_person_id", "reference": {"resource": "person.csv", "columnReference": "person_id"}}
+                ]
+            }
+        }
+    ]
+}
