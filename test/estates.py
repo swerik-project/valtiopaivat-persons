@@ -1,5 +1,5 @@
 """
-Check estate membership for every person. Run from valtiopaivat-persons/.
+Check estate membership for every person. Run from `valtiopaivat-persons/`.
 Memberships come from representative_in.csv; meeting.csv supplies inclusive
 date ranges. Different estates are allowed during non-overlapping meetings.
 """
@@ -11,11 +11,26 @@ import unittest
 
 
 logger = get_logger(name=__file__.split("/")[-1][:-3])
+"""@private"""
+def _docformat(**kwargs):
+    def decorator(func):
+        func.__doc__ = func.__doc__.format(**kwargs)
+        return func
+    return decorator
 
 
 
 
 class PersonEstates(unittest.TestCase):
+    ""
+    _missing_estate_threshold = 1
+    _invalid_reference_threshold = 1050
+    _simultaneous_estate_threshold = 31
+    _lifetime_membership_threshold = 112
+    _underage_membership_threshold = 96
+    _meeting_date_threshold = 0
+    _speaker_membership_threshold = 13
+    _speaker_date_threshold = 0
 
     @staticmethod
     def _read_rows(path, schema_overrides=None):
@@ -35,6 +50,7 @@ class PersonEstates(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """@private"""
         os.makedirs("test/results", exist_ok=True)
         cls.people = cls._read_rows("data/person.csv").with_columns(
             cls._date_column("born"), cls._date_column("dead"),
@@ -47,14 +63,6 @@ class PersonEstates(unittest.TestCase):
         )
         cls.speakers = cls._read_rows("data/speaker.csv").with_columns(cls._date_column("start"), cls._date_column("end"))
         cls.minimum_age = 20
-        cls.missing_estate_threshold = 1
-        cls.invalid_reference_threshold = 1050
-        cls.simultaneous_estate_threshold = 31
-        cls.lifetime_membership_threshold = 112
-        cls.underage_membership_threshold = 96
-        cls.meeting_date_threshold = 0
-        cls.speaker_membership_threshold = 13
-        cls.speaker_date_threshold = 0
         cls.missing_estate_failures = []
         cls.invalid_reference_failures = []
         cls.simultaneous_estate_failures = []
@@ -66,19 +74,20 @@ class PersonEstates(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        """@private"""
         for threshold_name, description, failures, threshold in (
-            ("missing_estate_threshold", "Missing estate memberships", cls.missing_estate_failures, cls.missing_estate_threshold),
+            ("missing_estate_threshold", "Missing estate memberships", cls.missing_estate_failures, cls._missing_estate_threshold),
             ("invalid_reference_threshold", "Unknown estate or meeting references",
-             cls.invalid_reference_failures, cls.invalid_reference_threshold),
+             cls.invalid_reference_failures, cls._invalid_reference_threshold),
             ("simultaneous_estate_threshold", "Overlapping memberships in different estates",
-             cls.simultaneous_estate_failures, cls.simultaneous_estate_threshold),
+             cls.simultaneous_estate_failures, cls._simultaneous_estate_threshold),
             ("lifetime_membership_threshold", "Memberships outside recorded lifetimes",
-             cls.lifetime_membership_failures, cls.lifetime_membership_threshold),
+             cls.lifetime_membership_failures, cls._lifetime_membership_threshold),
             ("underage_membership_threshold", f"Memberships before age {cls.minimum_age}",
-             cls.underage_membership_failures, cls.underage_membership_threshold),
-            ("meeting_date_threshold", "Invalid meeting dates", cls.meeting_date_failures, cls.meeting_date_threshold),
-            ("speaker_membership_threshold", "Inconsistent speaker memberships", cls.speaker_membership_failures, cls.speaker_membership_threshold),
-            ("speaker_date_threshold", "Invalid speaker dates", cls.speaker_date_failures, cls.speaker_date_threshold),
+             cls.underage_membership_failures, cls._underage_membership_threshold),
+            ("meeting_date_threshold", "Invalid meeting dates", cls.meeting_date_failures, cls._meeting_date_threshold),
+            ("speaker_membership_threshold", "Inconsistent speaker memberships", cls.speaker_membership_failures, cls._speaker_membership_threshold),
+            ("speaker_date_threshold", "Invalid speaker dates", cls.speaker_date_failures, cls._speaker_date_threshold),
         ):
             if len(failures) < threshold:
                 logger.info(
@@ -103,14 +112,16 @@ class PersonEstates(unittest.TestCase):
                         f.write(json.dumps(failure, ensure_ascii=False, default=str) + "\n")
 
 
+    @_docformat(threshold=_missing_estate_threshold)
     def test_every_person_has_an_estate(self):
         """
-        Guarantee: No increase beyond the baseline in people without an estate membership.
+        **Guarantee**: No increase beyond the baseline in people without an estate membership.
 
         Every person_id in person.csv must have at least one row in
         representative_in.csv whose estate_id exists in estate.csv. Count each
         person without such a membership once and collect their ID in
-        missing_estate_failures. Fail only above missing_estate_threshold.
+        missing_estate_failures. Fail only when the number of missing estate
+        failures exceeds the missing_estate_threshold of -- **{threshold}** --.
         """
         represented = self.memberships.join(self.estates.select("estate_id"), on="estate_id", how="semi")
         missing = (
@@ -120,22 +131,23 @@ class PersonEstates(unittest.TestCase):
         )
         for person_id, in missing.iter_rows():
             self.missing_estate_failures.append({"person_id": person_id})
-        logger.warning(f"Missing estate memberships: {missing.height} (threshold: {self.missing_estate_threshold})")
+        logger.warning(f"Missing estate memberships: {missing.height} (threshold: {self._missing_estate_threshold})")
         self.assertLessEqual(
-            missing.height, self.missing_estate_threshold,
-            f"{missing.height} people are not listed in any valid estate; threshold is {self.missing_estate_threshold}",
+            missing.height, self._missing_estate_threshold,
+            f"{missing.height} people are not listed in any valid estate; threshold is {self._missing_estate_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_reference_threshold)
     def test_memberships_reference_known_estates_and_meetings(self):
         """
-        Guarantee: No increase beyond the baseline in unknown estate or meeting references.
+        **Guarantee**: No increase beyond the baseline in unknown estate or meeting references.
 
         Check estate_id and meeting_id in representative_in.csv against
         estate.csv and meeting.csv respectively. Null, blank and unknown IDs
         count as problems. Check each distinct person/estate/meeting combination
         once per reference column and collect problems in invalid_reference_failures.
-        Fail only above invalid_reference_threshold.
+        Fail only above invalid_reference_threshold of -- **{threshold}** --.
         """
         for column, table in (("estate_id", self.estates), ("meeting_id", self.meetings)):
             invalid = (
@@ -149,16 +161,17 @@ class PersonEstates(unittest.TestCase):
                     "meeting_id": meeting_id, "column": column,
                 })
         count = len(self.invalid_reference_failures)
-        logger.warning(f"Unknown estate or meeting references: {count} (threshold: {self.invalid_reference_threshold})")
+        logger.warning(f"Unknown estate or meeting references: {count} (threshold: {self._invalid_reference_threshold})")
         self.assertLessEqual(
-            count, self.invalid_reference_threshold,
-            f"{count} unknown estate or meeting references; threshold is {self.invalid_reference_threshold}",
+            count, self._invalid_reference_threshold,
+            f"{count} unknown estate or meeting references; threshold is {self._invalid_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_simultaneous_estate_threshold)
     def test_no_simultaneous_estates(self):
         """
-        Guarantee: No increase beyond the baseline in overlapping memberships in different estates.
+        **Guarantee**: No increase beyond the baseline in overlapping memberships in different estates.
 
         Compare memberships in representative_in.csv using the inclusive start
         and end dates in meeting.csv. Different estates during the same meeting,
@@ -168,7 +181,7 @@ class PersonEstates(unittest.TestCase):
         Ignore duplicate memberships and exclude unknown estates/meetings,
         which the reference test checks separately. Collect each conflicting
         pair in simultaneous_estate_failures. Fail only above
-        simultaneous_estate_threshold.
+        simultaneous_estate_threshold of -- **{threshold}** --.
         """
         memberships = (
             self.memberships.select("person_id", "estate_id", "meeting_id").unique()
@@ -195,16 +208,17 @@ class PersonEstates(unittest.TestCase):
                 "meeting_id": meeting_id, "meeting_id_other": other_meeting,
                 "overlap_start": start, "overlap_end": end,
             })
-        logger.warning(f"Overlapping memberships in different estates: {overlapping.height} (threshold: {self.simultaneous_estate_threshold})")
+        logger.warning(f"Overlapping memberships in different estates: {overlapping.height} (threshold: {self._simultaneous_estate_threshold})")
         self.assertLessEqual(
-            overlapping.height, self.simultaneous_estate_threshold,
-            f"{overlapping.height} overlapping memberships in different estates; threshold is {self.simultaneous_estate_threshold}",
+            overlapping.height, self._simultaneous_estate_threshold,
+            f"{overlapping.height} overlapping memberships in different estates; threshold is {self._simultaneous_estate_threshold}",
         )
 
 
+    @_docformat(threshold=_lifetime_membership_threshold)
     def test_memberships_within_lifetime(self):
         """
-        Guarantee: No increase beyond the baseline in meetings starting outside a person's lifetime.
+        **Guarantee**: No increase beyond the baseline in meetings starting outside a person's lifetime.
 
         For each distinct person/estate/meeting in representative_in.csv, check
         that the meeting starts neither before birth nor after death. Compare
@@ -214,7 +228,7 @@ class PersonEstates(unittest.TestCase):
         Unknown person/meeting references and unparseable dates are checked by
         other tests and skipped here. Collect each conflicting membership once
         in lifetime_membership_failures, checking birth first, then death.
-        Fail only above lifetime_membership_threshold.
+        Fail only above lifetime_membership_threshold of -- **{threshold}** --.
         """
         meeting_start = pl.col("start").dt.strftime("%Y-%m-%d")
         before_birth = (
@@ -243,16 +257,17 @@ class PersonEstates(unittest.TestCase):
                 "person_id": person_id, "estate_id": estate_id, "meeting_id": meeting_id,
                 "born": born, "dead": dead, "meeting_start": start, "meeting_end": end, "reason": reason,
             })
-        logger.warning(f"Memberships outside recorded lifetimes: {invalid.height} (threshold: {self.lifetime_membership_threshold})")
+        logger.warning(f"Memberships outside recorded lifetimes: {invalid.height} (threshold: {self._lifetime_membership_threshold})")
         self.assertLessEqual(
-            invalid.height, self.lifetime_membership_threshold,
-            f"{invalid.height} memberships are outside recorded lifetimes; threshold is {self.lifetime_membership_threshold}",
+            invalid.height, self._lifetime_membership_threshold,
+            f"{invalid.height} memberships are outside recorded lifetimes; threshold is {self._lifetime_membership_threshold}",
         )
 
 
+    @_docformat(threshold=_underage_membership_threshold)
     def test_representatives_at_least_minimum_age(self):
         """
-        Guarantee: No increase beyond the baseline in memberships starting before minimum_age.
+        **Guarantee**: No increase beyond the baseline in memberships starting before minimum_age.
 
         For each distinct person/estate/meeting in representative_in.csv,
         calculate age at the meeting's start. Use the birthdate's precision:
@@ -263,7 +278,7 @@ class PersonEstates(unittest.TestCase):
         Skip people without a birthdate, unparseable birthdates and unknown
         person/meeting references, which other tests check separately. Collect
         each underage membership once in underage_membership_failures.
-        Fail only above underage_membership_threshold.
+        Fail only above underage_membership_threshold of -- **{threshold}** --.
         """
         meeting_start = pl.col("start").dt.strftime("%Y-%m-%d").str.slice(0, pl.col("born").str.len_chars())
         before_birthday = meeting_start.str.slice(5) < pl.col("born").str.slice(5)
@@ -287,20 +302,21 @@ class PersonEstates(unittest.TestCase):
                 "person_id": person_id, "estate_id": estate_id, "meeting_id": meeting_id,
                 "born": born, "meeting_start": start, "meeting_end": end, "age": age,
             })
-        logger.warning(f"Memberships before age {self.minimum_age}: {invalid.height} (threshold: {self.underage_membership_threshold})")
+        logger.warning(f"Memberships before age {self.minimum_age}: {invalid.height} (threshold: {self._underage_membership_threshold})")
         self.assertLessEqual(
-            invalid.height, self.underage_membership_threshold,
-            f"{invalid.height} memberships started before age {self.minimum_age}; threshold is {self.underage_membership_threshold}",
+            invalid.height, self._underage_membership_threshold,
+            f"{invalid.height} memberships started before age {self.minimum_age}; threshold is {self._underage_membership_threshold}",
         )
 
 
+    @_docformat(threshold=_meeting_date_threshold)
     def test_meeting_dates_are_valid(self):
         """
-        Guarantee: No increase beyond the baseline in unusable meeting date ranges.
+        **Guarantee**: No increase beyond the baseline in unusable meeting date ranges.
 
         Every meeting needs real start/end dates in YYYY-MM-DD format, with
         start no later than end. Collect each bad meeting once, preserving the
-        recorded strings. Fail only above meeting_date_threshold.
+        recorded strings. Fail only above meeting_date_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.meetings.with_columns(
@@ -312,18 +328,19 @@ class PersonEstates(unittest.TestCase):
         )
         for meeting_id, start, end, reason in invalid.select("meeting_id", "start_raw", "end_raw", "reason").iter_rows():
             self.meeting_date_failures.append({"meeting_id": meeting_id, "start": start, "end": end, "reason": reason})
-        logger.warning(f"Invalid meeting dates: {invalid.height} (threshold: {self.meeting_date_threshold})")
-        self.assertLessEqual(invalid.height, self.meeting_date_threshold, "Invalid meeting dates exceed the threshold")
+        logger.warning(f"Invalid meeting dates: {invalid.height} (threshold: {self._meeting_date_threshold})")
+        self.assertLessEqual(invalid.height, self._meeting_date_threshold, "Invalid meeting dates exceed the threshold")
 
 
+    @_docformat(threshold=_speaker_membership_threshold)
     def test_speakers_have_matching_memberships(self):
         """
-        Guarantee: No increase beyond the baseline in speakers without matching estate memberships.
+        **Guarantee**: No increase beyond the baseline in speakers without matching estate memberships.
 
         Every speaker row must reference a known estate and meeting, and its
         person_id/estate_id/meeting_id combination must appear in representative_in.csv.
         Null references count as problems. Collect each speaker row once with
-        its first problem. Fail only above speaker_membership_threshold.
+        its first problem. Fail only above speaker_membership_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.speakers.with_row_index("speaker_row", offset=2)
@@ -339,19 +356,20 @@ class PersonEstates(unittest.TestCase):
         )
         for row, person_id, estate_id, meeting_id, name, reason in invalid.select("speaker_row", "person_id", "estate_id", "meeting_id", "speaker_name", "reason").iter_rows():
             self.speaker_membership_failures.append({"speaker_row": row, "person_id": person_id, "estate_id": estate_id, "meeting_id": meeting_id, "speaker_name": name, "reason": reason})
-        logger.warning(f"Inconsistent speaker memberships: {invalid.height} (threshold: {self.speaker_membership_threshold})")
-        self.assertLessEqual(invalid.height, self.speaker_membership_threshold, "Inconsistent speaker memberships exceed the threshold")
+        logger.warning(f"Inconsistent speaker memberships: {invalid.height} (threshold: {self._speaker_membership_threshold})")
+        self.assertLessEqual(invalid.height, self._speaker_membership_threshold, "Inconsistent speaker memberships exceed the threshold")
 
 
+    @_docformat(threshold=_speaker_date_threshold)
     def test_speaker_dates_within_meetings(self):
         """
-        Guarantee: No increase beyond the baseline in unusable or out-of-meeting speaker dates.
+        **Guarantee**: No increase beyond the baseline in unusable or out-of-meeting speaker dates.
 
         Supplied speaker start/end dates must be valid and fall inside the
         meeting's inclusive dates. If both are supplied, start must not exceed
         end. Compare partial dates at shared precision. Missing term dates are
         allowed; unknown meetings or invalid meeting bounds are checked elsewhere.
-        Collect each bad speaker row once. Fail only above speaker_date_threshold.
+        Collect each bad speaker row once. Fail only above speaker_date_threshold of -- **{threshold}** --.
         """
         start_length = pl.col("start").str.len_chars()
         end_length = pl.col("end").str.len_chars()
@@ -375,8 +393,8 @@ class PersonEstates(unittest.TestCase):
         )
         for row, person_id, estate_id, meeting_id, name, start, end, meeting_start_date, meeting_end_date, reason in invalid.select("speaker_row", "person_id", "estate_id", "meeting_id", "speaker_name", "start", "end", "meeting_start", "meeting_end", "reason").iter_rows():
             self.speaker_date_failures.append({"speaker_row": row, "person_id": person_id, "estate_id": estate_id, "meeting_id": meeting_id, "speaker_name": name, "start": start, "end": end, "meeting_start": meeting_start_date, "meeting_end": meeting_end_date, "reason": reason})
-        logger.warning(f"Invalid speaker dates: {invalid.height} (threshold: {self.speaker_date_threshold})")
-        self.assertLessEqual(invalid.height, self.speaker_date_threshold, "Invalid speaker dates exceed the threshold")
+        logger.warning(f"Invalid speaker dates: {invalid.height} (threshold: {self._speaker_date_threshold})")
+        self.assertLessEqual(invalid.height, self._speaker_date_threshold, "Invalid speaker dates exceed the threshold")
 
 
 

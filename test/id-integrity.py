@@ -14,11 +14,36 @@ import unittest
 
 
 logger = get_logger(name=__file__.split("/")[-1][:-3])
+"""@private"""
+def _docformat(**kwargs):
+    def decorator(func):
+        func.__doc__ = func.__doc__.format(**kwargs)
+        return func
+    return decorator
+
+
 
 
 
 
 class PersonIdIntegrity(unittest.TestCase):
+    ""
+    _missing_person_id_threshold = 0
+    _missing_name_threshold = 1
+    _invalid_name_reference_threshold = 0
+    _missing_source_threshold = 0
+    _invalid_source_reference_threshold = 0
+    _missing_wiki_id_threshold = 923
+    _invalid_wiki_id_reference_threshold = 0
+    _missing_wikipedia_url_threshold = 576
+    _invalid_wikipedia_url_reference_threshold = 0
+    _invalid_speaker_reference_threshold = 5
+    _invalid_external_identifier_reference_threshold = 0
+    _primary_key_threshold = 0
+    _missing_field_source_threshold = 0
+    _invalid_source_target_threshold = 0
+    _shared_wikidata_id_threshold = 0
+    _external_identifier_consistency_threshold = 359
 
     @staticmethod
     def _read_person_ids(path):
@@ -44,6 +69,7 @@ class PersonIdIntegrity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """@private"""
         os.makedirs("test/results", exist_ok=True)
         cls.person = pl.read_csv("data/person.csv", infer_schema=False)
         cls.people = cls.person.select("person_id")
@@ -59,22 +85,6 @@ class PersonIdIntegrity(unittest.TestCase):
         cls.wikipedia_urls = pl.read_csv("data/wikipedia-url.csv", infer_schema=False).rename({"swerik_person_id": "person_id"})
         cls.speakers = pl.read_csv("data/speaker.csv", infer_schema=False)
         cls.external_identifiers = pl.read_csv("data/external-identifiers.csv", infer_schema=False)
-        cls.missing_person_id_threshold = 0
-        cls.missing_name_threshold = 1
-        cls.invalid_name_reference_threshold = 0
-        cls.missing_source_threshold = 0
-        cls.invalid_source_reference_threshold = 0
-        cls.missing_wiki_id_threshold = 923
-        cls.invalid_wiki_id_reference_threshold = 0
-        cls.missing_wikipedia_url_threshold = 576
-        cls.invalid_wikipedia_url_reference_threshold = 0
-        cls.invalid_speaker_reference_threshold = 5
-        cls.invalid_external_identifier_reference_threshold = 0
-        cls.primary_key_threshold = 0
-        cls.missing_field_source_threshold = 0
-        cls.invalid_source_target_threshold = 0
-        cls.shared_wikidata_id_threshold = 0
-        cls.external_identifier_consistency_threshold = 359
         cls.missing_person_id_failures = []
         cls.missing_name_failures = []
         cls.invalid_name_reference_failures = []
@@ -94,32 +104,33 @@ class PersonIdIntegrity(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        """@private"""
         for threshold_name, description, failures, threshold in (
             ("missing_person_id_threshold", "Missing person ID references",
-             cls.missing_person_id_failures, cls.missing_person_id_threshold),
-            ("missing_name_threshold", "People without names", cls.missing_name_failures, cls.missing_name_threshold),
+             cls.missing_person_id_failures, cls._missing_person_id_threshold),
+            ("missing_name_threshold", "People without names", cls.missing_name_failures, cls._missing_name_threshold),
             ("invalid_name_reference_threshold", "Names with invalid person IDs",
-             cls.invalid_name_reference_failures, cls.invalid_name_reference_threshold),
-            ("missing_source_threshold", "People without sources", cls.missing_source_failures, cls.missing_source_threshold),
+             cls.invalid_name_reference_failures, cls._invalid_name_reference_threshold),
+            ("missing_source_threshold", "People without sources", cls.missing_source_failures, cls._missing_source_threshold),
             ("invalid_source_reference_threshold", "Source rows with invalid person IDs",
-             cls.invalid_source_reference_failures, cls.invalid_source_reference_threshold),
-            ("missing_wiki_id_threshold", "People without Wikidata IDs", cls.missing_wiki_id_failures, cls.missing_wiki_id_threshold),
+             cls.invalid_source_reference_failures, cls._invalid_source_reference_threshold),
+            ("missing_wiki_id_threshold", "People without Wikidata IDs", cls.missing_wiki_id_failures, cls._missing_wiki_id_threshold),
             ("invalid_wiki_id_reference_threshold", "Wikidata mappings with invalid person IDs",
-             cls.invalid_wiki_id_reference_failures, cls.invalid_wiki_id_reference_threshold),
+             cls.invalid_wiki_id_reference_failures, cls._invalid_wiki_id_reference_threshold),
             ("missing_wikipedia_url_threshold", "People without Wikipedia URLs",
-             cls.missing_wikipedia_url_failures, cls.missing_wikipedia_url_threshold),
+             cls.missing_wikipedia_url_failures, cls._missing_wikipedia_url_threshold),
             ("invalid_wikipedia_url_reference_threshold", "Wikipedia URLs with invalid person IDs",
-             cls.invalid_wikipedia_url_reference_failures, cls.invalid_wikipedia_url_reference_threshold),
+             cls.invalid_wikipedia_url_reference_failures, cls._invalid_wikipedia_url_reference_threshold),
             ("invalid_speaker_reference_threshold", "Speaker rows with invalid person IDs",
-             cls.invalid_speaker_reference_failures, cls.invalid_speaker_reference_threshold),
+             cls.invalid_speaker_reference_failures, cls._invalid_speaker_reference_threshold),
             ("invalid_external_identifier_reference_threshold", "External identifiers with invalid person IDs",
-             cls.invalid_external_identifier_reference_failures, cls.invalid_external_identifier_reference_threshold),
-            ("primary_key_threshold", "Invalid primary keys", cls.primary_key_failures, cls.primary_key_threshold),
-            ("missing_field_source_threshold", "Person fields without sources", cls.missing_field_source_failures, cls.missing_field_source_threshold),
-            ("invalid_source_target_threshold", "Invalid source targets", cls.invalid_source_target_failures, cls.invalid_source_target_threshold),
-            ("shared_wikidata_id_threshold", "Wikidata IDs shared by people", cls.shared_wikidata_id_failures, cls.shared_wikidata_id_threshold),
+             cls.invalid_external_identifier_reference_failures, cls._invalid_external_identifier_reference_threshold),
+            ("primary_key_threshold", "Invalid primary keys", cls.primary_key_failures, cls._primary_key_threshold),
+            ("missing_field_source_threshold", "Person fields without sources", cls.missing_field_source_failures, cls._missing_field_source_threshold),
+            ("invalid_source_target_threshold", "Invalid source targets", cls.invalid_source_target_failures, cls._invalid_source_target_threshold),
+            ("shared_wikidata_id_threshold", "Wikidata IDs shared by people", cls.shared_wikidata_id_failures, cls._shared_wikidata_id_threshold),
             ("external_identifier_consistency_threshold", "Inconsistent external identifiers",
-             cls.external_identifier_consistency_failures, cls.external_identifier_consistency_threshold),
+             cls.external_identifier_consistency_failures, cls._external_identifier_consistency_threshold),
         ):
             if len(failures) < threshold:
                 logger.info(
@@ -153,16 +164,17 @@ class PersonIdIntegrity(unittest.TestCase):
                         f.write(json.dumps(failure, ensure_ascii=False) + "\n")
 
 
+    @_docformat(threshold=_missing_person_id_threshold)
     def test_person_ids_exist(self):
         """
-        Guarantee: No increase beyond the baseline in references to absent people.
+        **Guarantee**: No increase beyond the baseline in references to absent people.
 
         Recursively check CSVs under data/ with a person_id column, excluding
         person.csv and filenames starting with _. Non-null, non-blank IDs must
         occur in person.csv. Do not normalize non-blank IDs before comparison.
         Collect each absent ID once per CSV, even if it appears in several rows;
         the same ID in two CSVs counts as two problems. CSVs without person_id
-        are skipped. Fail only above missing_person_id_threshold.
+        are skipped. Fail only above missing_person_id_threshold of -- **{threshold}** --.
         """
         paths = sorted(glob("data/**/*.csv", recursive=True))
         for path in paths:
@@ -184,21 +196,22 @@ class PersonIdIntegrity(unittest.TestCase):
                     "csv": os.path.relpath(path, "data"), "person_id": person_id,
                 })
         missing_count = len(self.missing_person_id_failures)
-        logger.warning(f"Missing person ID references: {missing_count} (threshold: {self.missing_person_id_threshold})")
+        logger.warning(f"Missing person ID references: {missing_count} (threshold: {self._missing_person_id_threshold})")
         self.assertLessEqual(
-            missing_count, self.missing_person_id_threshold,
-            f"{missing_count} person ID references are absent from person.csv; threshold is {self.missing_person_id_threshold}",
+            missing_count, self._missing_person_id_threshold,
+            f"{missing_count} person ID references are absent from person.csv; threshold is {self._missing_person_id_threshold}",
         )
 
 
+    @_docformat(threshold=_missing_name_threshold)
     def test_every_person_has_a_name(self):
         """
-        Guarantee: No increase beyond the baseline in people without a recorded name.
+        **Guarantee**: No increase beyond the baseline in people without a recorded name.
 
         Every person_id in person.csv must have at least one row in name.csv
         whose name is neither null nor whitespace-only. Count each person
         without such a name once, regardless of how many empty name rows exist.
-        Fail only above missing_name_threshold.
+        Fail only above missing_name_threshold of -- **{threshold}** --.
         """
         named = self.names.filter(pl.col("name").is_not_null() & (pl.col("name").str.strip_chars() != ""))
         missing = (
@@ -207,21 +220,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, in missing.iter_rows():
             self.missing_name_failures.append({"person_id": person_id})
-        logger.warning(f"People without names: {missing.height} (threshold: {self.missing_name_threshold})")
+        logger.warning(f"People without names: {missing.height} (threshold: {self._missing_name_threshold})")
         self.assertLessEqual(
-            missing.height, self.missing_name_threshold,
-            f"{missing.height} people have no non-blank name; threshold is {self.missing_name_threshold}",
+            missing.height, self._missing_name_threshold,
+            f"{missing.height} people have no non-blank name; threshold is {self._missing_name_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_name_reference_threshold)
     def test_names_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in names without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in names without a valid person ID.
 
         Every row in name.csv must reference a person_id present in person.csv.
         Null, blank and unknown IDs count as problems, including for rows whose
         name is empty. Preserve IDs exactly as recorded and collect each name
-        row separately. Fail only above invalid_name_reference_threshold.
+        row separately. Fail only above invalid_name_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.names.join(self.people, on="person_id", how="anti")
@@ -230,21 +244,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, name in invalid.iter_rows():
             self.invalid_name_reference_failures.append({"person_id": person_id, "name": name})
-        logger.warning(f"Names with invalid person IDs: {invalid.height} (threshold: {self.invalid_name_reference_threshold})")
+        logger.warning(f"Names with invalid person IDs: {invalid.height} (threshold: {self._invalid_name_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_name_reference_threshold,
-            f"{invalid.height} names reference invalid person IDs; threshold is {self.invalid_name_reference_threshold}",
+            invalid.height, self._invalid_name_reference_threshold,
+            f"{invalid.height} names reference invalid person IDs; threshold is {self._invalid_name_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_missing_source_threshold)
     def test_every_person_has_a_source(self):
         """
-        Guarantee: No increase beyond the baseline in people without a source row.
+        **Guarantee**: No increase beyond the baseline in people without a source row.
 
         Every person_id in person.csv must appear in at least one row of
         sources.csv, regardless of which table or column that row documents.
         Count each person without a source once. Fail only above
-        missing_source_threshold.
+        missing_source_threshold of -- **{threshold}** --.
         """
         missing = (
             self.people.join(self.sources.select("person_id"), on="person_id", how="anti")
@@ -252,21 +267,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, in missing.iter_rows():
             self.missing_source_failures.append({"person_id": person_id})
-        logger.warning(f"People without sources: {missing.height} (threshold: {self.missing_source_threshold})")
+        logger.warning(f"People without sources: {missing.height} (threshold: {self._missing_source_threshold})")
         self.assertLessEqual(
-            missing.height, self.missing_source_threshold,
-            f"{missing.height} people have no source row; threshold is {self.missing_source_threshold}",
+            missing.height, self._missing_source_threshold,
+            f"{missing.height} people have no source row; threshold is {self._missing_source_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_source_reference_threshold)
     def test_sources_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in source rows without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in source rows without a valid person ID.
 
         Every row in sources.csv must reference a person_id present in
         person.csv. Null, blank and unknown IDs count as problems. Preserve
         IDs exactly as recorded and collect each source row separately,
-        including all its fields. Fail only above invalid_source_reference_threshold.
+        including all its fields. Fail only above invalid_source_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.sources.join(self.people, on="person_id", how="anti")
@@ -277,20 +293,21 @@ class PersonIdIntegrity(unittest.TestCase):
             self.invalid_source_reference_failures.append({
                 "csv": table, "person_id": person_id, "column": column, "source": source, "page": page,
             })
-        logger.warning(f"Source rows with invalid person IDs: {invalid.height} (threshold: {self.invalid_source_reference_threshold})")
+        logger.warning(f"Source rows with invalid person IDs: {invalid.height} (threshold: {self._invalid_source_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_source_reference_threshold,
-            f"{invalid.height} source rows reference invalid person IDs; threshold is {self.invalid_source_reference_threshold}",
+            invalid.height, self._invalid_source_reference_threshold,
+            f"{invalid.height} source rows reference invalid person IDs; threshold is {self._invalid_source_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_missing_wiki_id_threshold)
     def test_every_person_has_a_wiki_id(self):
         """
-        Guarantee: No increase beyond the baseline in people without a Wikidata ID.
+        **Guarantee**: No increase beyond the baseline in people without a Wikidata ID.
 
         Every person_id in person.csv must have at least one row in wiki-id-map.csv
         with a non-null, non-blank wiki_id. Count each person without such a
-        mapping once. Fail only above missing_wiki_id_threshold.
+        mapping once. Fail only above missing_wiki_id_threshold of -- **{threshold}** --.
         """
         mapped = self.wiki_id_map.filter(pl.col("wiki_id").is_not_null() & (pl.col("wiki_id").str.strip_chars() != ""))
         missing = (
@@ -299,21 +316,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, in missing.iter_rows():
             self.missing_wiki_id_failures.append({"person_id": person_id})
-        logger.warning(f"People without Wikidata IDs: {missing.height} (threshold: {self.missing_wiki_id_threshold})")
+        logger.warning(f"People without Wikidata IDs: {missing.height} (threshold: {self._missing_wiki_id_threshold})")
         self.assertLessEqual(
-            missing.height, self.missing_wiki_id_threshold,
-            f"{missing.height} people have no Wikidata ID; threshold is {self.missing_wiki_id_threshold}",
+            missing.height, self._missing_wiki_id_threshold,
+            f"{missing.height} people have no Wikidata ID; threshold is {self._missing_wiki_id_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_wiki_id_reference_threshold)
     def test_wiki_ids_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in Wikidata mappings without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in Wikidata mappings without a valid person ID.
 
         Every row in wiki-id-map.csv must reference a person_id in person.csv.
         Null, blank and unknown IDs count as problems, even if wiki_id is empty.
         Collect each mapping row separately, preserving recorded values.
-        Fail only above invalid_wiki_id_reference_threshold.
+        Fail only above invalid_wiki_id_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.wiki_id_map.join(self.people, on="person_id", how="anti")
@@ -322,21 +340,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, wiki_id in invalid.iter_rows():
             self.invalid_wiki_id_reference_failures.append({"person_id": person_id, "wiki_id": wiki_id})
-        logger.warning(f"Wikidata mappings with invalid person IDs: {invalid.height} (threshold: {self.invalid_wiki_id_reference_threshold})")
+        logger.warning(f"Wikidata mappings with invalid person IDs: {invalid.height} (threshold: {self._invalid_wiki_id_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_wiki_id_reference_threshold,
-            f"{invalid.height} Wikidata mappings reference invalid person IDs; threshold is {self.invalid_wiki_id_reference_threshold}",
+            invalid.height, self._invalid_wiki_id_reference_threshold,
+            f"{invalid.height} Wikidata mappings reference invalid person IDs; threshold is {self._invalid_wiki_id_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_missing_wikipedia_url_threshold)
     def test_every_person_has_a_wikipedia_url(self):
         """
-        Guarantee: No increase beyond the baseline in people without a Wikipedia URL.
+        **Guarantee**: No increase beyond the baseline in people without a Wikipedia URL.
 
         Every person_id in person.csv must have a non-null, non-blank
         wikipedia_url in wikipedia-url.csv. Its swerik_person_id column is
         loaded as person_id. Count each person without a URL once.
-        Fail only above missing_wikipedia_url_threshold.
+        Fail only above missing_wikipedia_url_threshold of -- **{threshold}** --.
         """
         linked = self.wikipedia_urls.filter(pl.col("wikipedia_url").is_not_null() & (pl.col("wikipedia_url").str.strip_chars() != ""))
         missing = (
@@ -345,21 +364,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, in missing.iter_rows():
             self.missing_wikipedia_url_failures.append({"person_id": person_id})
-        logger.warning(f"People without Wikipedia URLs: {missing.height} (threshold: {self.missing_wikipedia_url_threshold})")
+        logger.warning(f"People without Wikipedia URLs: {missing.height} (threshold: {self._missing_wikipedia_url_threshold})")
         self.assertLessEqual(
-            missing.height, self.missing_wikipedia_url_threshold,
-            f"{missing.height} people have no Wikipedia URL; threshold is {self.missing_wikipedia_url_threshold}",
+            missing.height, self._missing_wikipedia_url_threshold,
+            f"{missing.height} people have no Wikipedia URL; threshold is {self._missing_wikipedia_url_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_wikipedia_url_reference_threshold)
     def test_wikipedia_urls_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in Wikipedia URLs without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in Wikipedia URLs without a valid person ID.
 
         Every row in wikipedia-url.csv must have a swerik_person_id present
         in person.csv, loaded and reported as person_id. Null, blank and unknown
         IDs count as problems, even when the URL is empty. Collect each row
-        separately. Fail only above invalid_wikipedia_url_reference_threshold.
+        separately. Fail only above invalid_wikipedia_url_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.wikipedia_urls.join(self.people, on="person_id", how="anti")
@@ -368,21 +388,22 @@ class PersonIdIntegrity(unittest.TestCase):
         )
         for person_id, url in invalid.iter_rows():
             self.invalid_wikipedia_url_reference_failures.append({"person_id": person_id, "wikipedia_url": url})
-        logger.warning(f"Wikipedia URLs with invalid person IDs: {invalid.height} (threshold: {self.invalid_wikipedia_url_reference_threshold})")
+        logger.warning(f"Wikipedia URLs with invalid person IDs: {invalid.height} (threshold: {self._invalid_wikipedia_url_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_wikipedia_url_reference_threshold,
-            f"{invalid.height} Wikipedia URLs reference invalid person IDs; threshold is {self.invalid_wikipedia_url_reference_threshold}",
+            invalid.height, self._invalid_wikipedia_url_reference_threshold,
+            f"{invalid.height} Wikipedia URLs reference invalid person IDs; threshold is {self._invalid_wikipedia_url_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_speaker_reference_threshold)
     def test_speakers_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in speaker rows without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in speaker rows without a valid person ID.
 
         Every row in speaker.csv must reference a person_id present in
         person.csv. Null, blank and unknown IDs count as problems. Preserve
         recorded IDs and collect each speaker row separately, including its
-        estate, meeting, name and dates. Fail only above invalid_speaker_reference_threshold.
+        estate, meeting, name and dates. Fail only above invalid_speaker_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.speakers.join(self.people, on="person_id", how="anti")
@@ -394,21 +415,22 @@ class PersonIdIntegrity(unittest.TestCase):
                 "person_id": person_id, "speaker_name": speaker_name, "estate_id": estate_id,
                 "meeting_id": meeting_id, "start": start, "end": end,
             })
-        logger.warning(f"Speaker rows with invalid person IDs: {invalid.height} (threshold: {self.invalid_speaker_reference_threshold})")
+        logger.warning(f"Speaker rows with invalid person IDs: {invalid.height} (threshold: {self._invalid_speaker_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_speaker_reference_threshold,
-            f"{invalid.height} speaker rows reference invalid person IDs; threshold is {self.invalid_speaker_reference_threshold}",
+            invalid.height, self._invalid_speaker_reference_threshold,
+            f"{invalid.height} speaker rows reference invalid person IDs; threshold is {self._invalid_speaker_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_invalid_external_identifier_reference_threshold)
     def test_external_identifiers_reference_known_people(self):
         """
-        Guarantee: No increase beyond the baseline in external identifiers without a valid person ID.
+        **Guarantee**: No increase beyond the baseline in external identifiers without a valid person ID.
 
         Every row in external-identifiers.csv must reference a person_id present
         in person.csv. Null, blank and unknown IDs count as problems, regardless
         of external_id or authority. Preserve recorded values and collect each
-        row separately. Fail only above invalid_external_identifier_reference_threshold.
+        row separately. Fail only above invalid_external_identifier_reference_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.external_identifiers.join(self.people, on="person_id", how="anti")
@@ -419,20 +441,21 @@ class PersonIdIntegrity(unittest.TestCase):
             self.invalid_external_identifier_reference_failures.append({
                 "person_id": person_id, "external_id": external_id, "authority": authority,
             })
-        logger.warning(f"External identifiers with invalid person IDs: {invalid.height} (threshold: {self.invalid_external_identifier_reference_threshold})")
+        logger.warning(f"External identifiers with invalid person IDs: {invalid.height} (threshold: {self._invalid_external_identifier_reference_threshold})")
         self.assertLessEqual(
-            invalid.height, self.invalid_external_identifier_reference_threshold,
-            f"{invalid.height} external identifiers reference invalid person IDs; threshold is {self.invalid_external_identifier_reference_threshold}",
+            invalid.height, self._invalid_external_identifier_reference_threshold,
+            f"{invalid.height} external identifiers reference invalid person IDs; threshold is {self._invalid_external_identifier_reference_threshold}",
         )
 
 
+    @_docformat(threshold=_primary_key_threshold)
     def test_primary_keys_are_non_blank_and_unique(self):
         """
-        Guarantee: No increase beyond the baseline in unusable primary keys.
+        **Guarantee**: No increase beyond the baseline in unusable primary keys.
 
         Check person_id, estate_id and meeting_id in their respective tables.
         Null, whitespace-only and repeated keys are problems. Count each bad
-        key group once and record its row count. Fail only above primary_key_threshold.
+        key group once and record its row count. Fail only above primary_key_threshold of -- **{threshold}** --.
         """
         for table_name, table, column in (
             ("person", self.person, "person_id"), ("estate", self.estates, "estate_id"),
@@ -451,18 +474,19 @@ class PersonIdIntegrity(unittest.TestCase):
             for value, rows, reason in invalid.select(column, "rows", "reason").iter_rows():
                 self.primary_key_failures.append({"csv": table_name, "column": column, "value": value, "rows": rows, "reason": reason})
         count = len(self.primary_key_failures)
-        logger.warning(f"Invalid primary keys: {count} (threshold: {self.primary_key_threshold})")
-        self.assertLessEqual(count, self.primary_key_threshold, "Invalid or repeated primary keys exceed the threshold")
+        logger.warning(f"Invalid primary keys: {count} (threshold: {self._primary_key_threshold})")
+        self.assertLessEqual(count, self._primary_key_threshold, "Invalid or repeated primary keys exceed the threshold")
 
 
+    @_docformat(threshold=_missing_field_source_threshold)
     def test_person_fields_have_sources(self):
         """
-        Guarantee: No increase beyond the baseline in populated person fields without provenance.
+        **Guarantee**: No increase beyond the baseline in populated person fields without provenance.
 
         Every non-null, non-blank cell in person.csv, including person_id, must
         have a sources.csv row with csv=person, the same person_id and column,
         and a non-blank source. Count each unsupported cell once, regardless of
-        repeated citations. Fail only above missing_field_source_threshold.
+        repeated citations. Fail only above missing_field_source_threshold of -- **{threshold}** --.
         """
         fields = self.person.unpivot(index="person_id", variable_name="column", value_name="value")
         keys = self.person.select("person_id", pl.lit("person_id").alias("column"), pl.col("person_id").alias("value"))
@@ -473,20 +497,21 @@ class PersonIdIntegrity(unittest.TestCase):
         missing = populated.join(citations.select("person_id", "column").unique(), on=["person_id", "column"], how="anti").sort("person_id", "column")
         for person_id, column, value in missing.select("person_id", "column", "value").iter_rows():
             self.missing_field_source_failures.append({"csv": "person", "person_id": person_id, "column": column, "value": value})
-        logger.warning(f"Person fields without sources: {missing.height} (threshold: {self.missing_field_source_threshold})")
-        self.assertLessEqual(missing.height, self.missing_field_source_threshold, "Populated person fields without sources exceed the threshold")
+        logger.warning(f"Person fields without sources: {missing.height} (threshold: {self._missing_field_source_threshold})")
+        self.assertLessEqual(missing.height, self._missing_field_source_threshold, "Populated person fields without sources exceed the threshold")
 
 
+    @_docformat(threshold=_invalid_source_target_threshold)
     def test_sources_identify_populated_fields(self):
         """
-        Guarantee: No increase beyond the baseline in citations to absent or empty data.
+        **Guarantee**: No increase beyond the baseline in citations to absent or empty data.
 
         Each sources.csv row must name an existing top-level data CSV, an
         existing column and a person row with a non-null, non-blank value in
         that column. Target tables may use person_id or legacy swerik_person_id.
         The source itself must be non-blank. Collect each bad
         citation separately, with its CSV record number (header is record 1).
-        Fail only above invalid_source_target_threshold.
+        Fail only above invalid_source_target_threshold of -- **{threshold}** --.
         """
         for (table_name, column), group in self.sources.with_row_index("source_row", offset=2).partition_by(["csv", "column"], as_dict=True).items():
             target = self.source_tables.get(table_name)
@@ -513,17 +538,18 @@ class PersonIdIntegrity(unittest.TestCase):
                 self.invalid_source_target_failures.append({"source_row": row_number, "csv": table, "person_id": person_id, "column": field, "source": source, "page": page, "reason": reason})
         self.invalid_source_target_failures.sort(key=lambda row: row["source_row"])
         count = len(self.invalid_source_target_failures)
-        logger.warning(f"Invalid source targets: {count} (threshold: {self.invalid_source_target_threshold})")
-        self.assertLessEqual(count, self.invalid_source_target_threshold, "Invalid source targets exceed the threshold")
+        logger.warning(f"Invalid source targets: {count} (threshold: {self._invalid_source_target_threshold})")
+        self.assertLessEqual(count, self._invalid_source_target_threshold, "Invalid source targets exceed the threshold")
 
 
+    @_docformat(threshold=_shared_wikidata_id_threshold)
     def test_wikidata_ids_belong_to_one_person(self):
         """
-        Guarantee: No increase beyond the baseline in Wikidata IDs assigned to several people.
+        **Guarantee**: No increase beyond the baseline in Wikidata IDs assigned to several people.
 
         Combine wiki-id-map.csv with WikiData entries in external-identifiers.csv.
         Ignore unassigned IDs and duplicate pairs. Count each Wikidata ID linked
-        to multiple distinct person IDs once. Fail only above shared_wikidata_id_threshold.
+        to multiple distinct person IDs once. Fail only above shared_wikidata_id_threshold of -- **{threshold}** --.
         """
         pairs = pl.concat([
             self.wiki_id_map.select("person_id", pl.col("wiki_id").alias("external_id")),
@@ -535,19 +561,20 @@ class PersonIdIntegrity(unittest.TestCase):
         shared = pairs.group_by("external_id").agg(pl.col("person_id").unique().sort().alias("person_ids")).filter(pl.col("person_ids").list.len() > 1).sort("external_id")
         for external_id, person_ids in shared.iter_rows():
             self.shared_wikidata_id_failures.append({"external_id": external_id, "person_ids": person_ids})
-        logger.warning(f"Wikidata IDs shared by people: {shared.height} (threshold: {self.shared_wikidata_id_threshold})")
-        self.assertLessEqual(shared.height, self.shared_wikidata_id_threshold, "Wikidata IDs shared by people exceed the threshold")
+        logger.warning(f"Wikidata IDs shared by people: {shared.height} (threshold: {self._shared_wikidata_id_threshold})")
+        self.assertLessEqual(shared.height, self._shared_wikidata_id_threshold, "Wikidata IDs shared by people exceed the threshold")
 
 
+    @_docformat(threshold=_external_identifier_consistency_threshold)
     def test_external_identifiers_match_wiki_tables(self):
         """
-        Guarantee: No increase beyond the baseline in disagreements between identifier tables.
+        **Guarantee**: No increase beyond the baseline in disagreements between identifier tables.
 
         Compare person/identifier pairs in both directions for wiki-id-map.csv,
         wikipedia-url.csv and the corresponding authorities in external-identifiers.csv.
         Expand relative Finnish Wikipedia URLs before comparison. Multiple URLs
         per person are allowed; duplicate pairs and blank identifiers are ignored.
-        Count each pair absent from one table once. Fail only above external_identifier_consistency_threshold.
+        Count each pair absent from one table once. Fail only above external_identifier_consistency_threshold of -- **{threshold}** --.
         """
         for authority, filename, legacy in (
             ("WikiData", "wiki-id-map.csv", self.wiki_id_map.select("person_id", pl.col("wiki_id").alias("external_id"))),
@@ -563,8 +590,8 @@ class PersonIdIntegrity(unittest.TestCase):
                 for person_id, external_id in missing.iter_rows():
                     self.external_identifier_consistency_failures.append({"person_id": person_id, "external_id": external_id, "authority": authority, "missing_from": missing_from})
         count = len(self.external_identifier_consistency_failures)
-        logger.warning(f"Inconsistent external identifiers: {count} (threshold: {self.external_identifier_consistency_threshold})")
-        self.assertLessEqual(count, self.external_identifier_consistency_threshold, "Inconsistent external identifiers exceed the threshold")
+        logger.warning(f"Inconsistent external identifiers: {count} (threshold: {self._external_identifier_consistency_threshold})")
+        self.assertLessEqual(count, self._external_identifier_consistency_threshold, "Inconsistent external identifiers exceed the threshold")
 
 
 

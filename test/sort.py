@@ -13,11 +13,22 @@ import unittest
 
 
 logger = get_logger(name=__file__.split("/")[-1][:-3])
+"""@private"""
+def _docformat(**kwargs):
+    def decorator(func):
+        func.__doc__ = func.__doc__.format(**kwargs)
+        return func
+    return decorator
+
+
 
 
 
 
 class PersonSortOrder(unittest.TestCase):
+    ""
+    _sort_definition_threshold = 0
+    _sort_order_threshold = 4
 
     @staticmethod
     def _sort_options(definition):
@@ -41,6 +52,7 @@ class PersonSortOrder(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """@private"""
         os.makedirs("test/results", exist_ok=True)
         with open("test/data/sort-order.json", encoding="utf-8") as f:
             cls.sort_order = json.load(f)
@@ -50,16 +62,15 @@ class PersonSortOrder(unittest.TestCase):
             table["url"]: pl.read_csv(os.path.join("data", table["url"]), infer_schema=False)
             for table in metadata["tables"]
         }
-        cls.sort_definition_threshold = 0
-        cls.sort_order_threshold = 4
         cls.sort_definition_failures = []
         cls.sort_order_failures = []
 
     @classmethod
     def tearDownClass(cls):
+        """@private"""
         for threshold_name, description, failures, threshold in (
-            ("sort_definition_threshold", "Sort definition problems", cls.sort_definition_failures, cls.sort_definition_threshold),
-            ("sort_order_threshold", "Unsorted tables", cls.sort_order_failures, cls.sort_order_threshold),
+            ("sort_definition_threshold", "Sort definition problems", cls.sort_definition_failures, cls._sort_definition_threshold),
+            ("sort_order_threshold", "Unsorted tables", cls.sort_order_failures, cls._sort_order_threshold),
         ):
             if len(failures) < threshold:
                 logger.info(
@@ -86,16 +97,17 @@ class PersonSortOrder(unittest.TestCase):
                 logger.info(f"Sorted {filename} by {', '.join(columns)}.")
 
 
+    @_docformat(threshold=_sort_definition_threshold)
     def test_every_table_has_a_valid_sort_definition(self):
         """
-        Guarantee: No increase beyond the baseline in missing or unusable sort definitions.
+        **Guarantee**: No increase beyond the baseline in missing or unusable sort definitions.
 
         Every table referenced by csvw-metadata.json needs a sort definition,
         and every definition must name a referenced table and existing columns.
         Accept a column list or an object containing columns and ascending.
         Ascending defaults to true; a boolean list sets individual directions.
         Collect each missing, unexpected or invalid definition once and fail
-        only above sort_definition_threshold.
+        only above sort_definition_threshold of -- **{threshold}** --.
         """
         for filename in sorted(set(self.tables) - set(self.sort_order)):
             self.sort_definition_failures.append({"csv": filename, "reason": "Table has no sort definition"})
@@ -110,20 +122,21 @@ class PersonSortOrder(unittest.TestCase):
             except ValueError as error:
                 self.sort_definition_failures.append({"csv": filename, "reason": str(error)})
         count = len(self.sort_definition_failures)
-        logger.warning(f"Sort definition problems: {count} (threshold: {self.sort_definition_threshold})")
-        self.assertLessEqual(count, self.sort_definition_threshold, "Sort definition problems exceed the threshold")
+        logger.warning(f"Sort definition problems: {count} (threshold: {self._sort_definition_threshold})")
+        self.assertLessEqual(count, self._sort_definition_threshold, "Sort definition problems exceed the threshold")
 
 
+    @_docformat(threshold=_sort_order_threshold)
     def test_tables_follow_configured_sort_order(self):
         """
-        Guarantee: No increase beyond the baseline in tables whose rows are out of order.
+        **Guarantee**: No increase beyond the baseline in tables whose rows are out of order.
 
         Compare each table's sort-key columns with a sorted copy, using string
         comparisons, configured directions and nulls first. Ignore other columns
         so ties do not cause failures. Missing or invalid definitions are checked
         separately. Count each unsorted table once and record its misplaced-row
         count, first misplaced CSV row and actual/expected sort-key values.
-        Fail only above sort_order_threshold. When ENFORCE_SORT_ORDER=true,
+        Fail only above sort_order_threshold of -- **{threshold}** --. When ENFORCE_SORT_ORDER=true,
         tearDownClass sorts the failing tables after recording diagnostics.
         """
         for filename in sorted(set(self.tables) & set(self.sort_order)):
@@ -151,8 +164,8 @@ class PersonSortOrder(unittest.TestCase):
                     "expected": {column: row[f"_expected_{column}"] for column in columns},
                 })
         count = len(self.sort_order_failures)
-        logger.warning(f"Unsorted tables: {count} (threshold: {self.sort_order_threshold})")
-        self.assertLessEqual(count, self.sort_order_threshold, "Unsorted tables exceed the threshold")
+        logger.warning(f"Unsorted tables: {count} (threshold: {self._sort_order_threshold})")
+        self.assertLessEqual(count, self._sort_order_threshold, "Unsorted tables exceed the threshold")
 
 
 

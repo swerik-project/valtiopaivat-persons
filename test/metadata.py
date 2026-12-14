@@ -16,13 +16,20 @@ import warnings
 
 
 logger = get_logger(name=__file__.split("/")[-1][:-3])
+"""@private"""
+def _docformat(**kwargs):
+    def decorator(func):
+        func.__doc__ = func.__doc__.format(**kwargs)
+        return func
+    return decorator
+
+
 
 
 
 
 class CsvwDiagnostics(logging.Logger):
-    """Collect unique csvw messages without printing a warning for every row."""
-
+    """@private"""
     def __init__(self, failures):
         super().__init__("csvw-diagnostics", level=logging.WARNING)
         self.failures = failures
@@ -48,27 +55,30 @@ class CsvwDiagnostics(logging.Logger):
 
 
 class PersonMetadata(unittest.TestCase):
+    ""
+    _table_coverage_threshold = 0
+    _schema_definition_threshold = 0
+    _schema_compliance_threshold = 1523
 
     @classmethod
     def setUpClass(cls):
+        """@private"""
         os.makedirs("test/results", exist_ok=True)
         cls.metadata = CSVW("data/csvw-metadata.json", validate=True, strict=False)
-        cls.table_coverage_threshold = 0
-        cls.schema_definition_threshold = 0
-        cls.schema_compliance_threshold = 1523
         cls.table_coverage_failures = []
         cls.schema_definition_failures = []
         cls.schema_compliance_failures = []
 
     @classmethod
     def tearDownClass(cls):
+        """@private"""
         for threshold_name, description, failures, threshold in (
             ("table_coverage_threshold", "CSVW table coverage problems",
-             cls.table_coverage_failures, cls.table_coverage_threshold),
+             cls.table_coverage_failures, cls._table_coverage_threshold),
             ("schema_definition_threshold", "CSVW metadata definition problems",
-             cls.schema_definition_failures, cls.schema_definition_threshold),
+             cls.schema_definition_failures, cls._schema_definition_threshold),
             ("schema_compliance_threshold", "CSVW schema violations",
-             cls.schema_compliance_failures, cls.schema_compliance_threshold),
+             cls.schema_compliance_failures, cls._schema_compliance_threshold),
         ):
             if len(failures) < threshold:
                 logger.info(
@@ -88,14 +98,15 @@ class PersonMetadata(unittest.TestCase):
                         f.write(json.dumps(failure, ensure_ascii=False) + "\n")
 
 
+    @_docformat(threshold=_table_coverage_threshold)
     def test_metadata_covers_every_public_csv(self):
         """
-        Guarantee: No increase beyond the baseline in missing or repeated table descriptions.
+        **Guarantee**: No increase beyond the baseline in missing or repeated table descriptions.
 
         Every CSV under data/ must have exactly one table description, excluding
         files and directories whose names start with _. Descriptions must refer
         to existing public CSVs. Collect each uncovered file, unexpected table
-        or repeated table URL once. Fail only above table_coverage_threshold.
+        or repeated table URL once. Fail only above table_coverage_threshold of -- **{threshold}** --.
         """
         files = set()
         for folder, directories, filenames in os.walk("data"):
@@ -112,18 +123,19 @@ class PersonMetadata(unittest.TestCase):
             if count > 1:
                 self.table_coverage_failures.append({"csv": filename, "reason": "Repeated table description", "count": count})
         count = len(self.table_coverage_failures)
-        logger.warning(f"CSVW table coverage problems: {count} (threshold: {self.table_coverage_threshold})")
-        self.assertLessEqual(count, self.table_coverage_threshold, "CSVW table coverage problems exceed the threshold")
+        logger.warning(f"CSVW table coverage problems: {count} (threshold: {self._table_coverage_threshold})")
+        self.assertLessEqual(count, self._table_coverage_threshold, "CSVW table coverage problems exceed the threshold")
 
 
+    @_docformat(threshold=_schema_definition_threshold)
     def test_csvw_definitions_are_valid(self):
         """
-        Guarantee: No increase beyond the baseline in malformed CSVW definitions.
+        **Guarantee**: No increase beyond the baseline in malformed CSVW definitions.
 
         Collect metadata warnings from csvw and validate the declared foreign-key
         relationships between schemas, including referenced tables and columns.
         Count each distinct validator message once in schema_definition_failures.
-        Fail only above schema_definition_threshold.
+        Fail only above schema_definition_threshold of -- **{threshold}** --.
         """
         diagnostics = CsvwDiagnostics(self.schema_definition_failures)
         for warning in self.metadata.warnings:
@@ -137,13 +149,14 @@ class PersonMetadata(unittest.TestCase):
         for warning in caught:
             diagnostics.add(str(warning.message))
         count = len(self.schema_definition_failures)
-        logger.warning(f"CSVW metadata definition problems: {count} (threshold: {self.schema_definition_threshold})")
-        self.assertLessEqual(count, self.schema_definition_threshold, "CSVW metadata definition problems exceed the threshold")
+        logger.warning(f"CSVW metadata definition problems: {count} (threshold: {self._schema_definition_threshold})")
+        self.assertLessEqual(count, self._schema_definition_threshold, "CSVW metadata definition problems exceed the threshold")
 
 
+    @_docformat(threshold=_schema_compliance_threshold)
     def test_tables_comply_with_csvw_schema(self):
         """
-        Guarantee: No increase beyond the baseline in data violating the CSVW schema.
+        **Guarantee**: No increase beyond the baseline in data violating the CSVW schema.
 
         Use csvw to validate headers, row structure, required values, datatypes
         and their declared formats for every table. Check primary-key uniqueness
@@ -151,7 +164,7 @@ class PersonMetadata(unittest.TestCase):
         Optional null foreign keys are allowed; required values are checked during
         row validation. Retain every distinct validator message once, including
         its CSV, row and column where available. Fail only above
-        schema_compliance_threshold; detailed problems stay in JSONL diagnostics.
+        schema_compliance_threshold of -- **{threshold}** --; detailed problems stay in JSONL diagnostics.
         """
         diagnostics = CsvwDiagnostics(self.schema_compliance_failures)
         for table in self.metadata.tables:
@@ -176,8 +189,8 @@ class PersonMetadata(unittest.TestCase):
         for warning in caught:
             diagnostics.add(str(warning.message))
         count = len(self.schema_compliance_failures)
-        logger.warning(f"CSVW schema violations: {count} (threshold: {self.schema_compliance_threshold})")
-        self.assertLessEqual(count, self.schema_compliance_threshold, "CSVW schema violations exceed the threshold")
+        logger.warning(f"CSVW schema violations: {count} (threshold: {self._schema_compliance_threshold})")
+        self.assertLessEqual(count, self._schema_compliance_threshold, "CSVW schema violations exceed the threshold")
 
 
 

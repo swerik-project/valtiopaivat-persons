@@ -12,11 +12,22 @@ import unittest
 
 
 logger = get_logger(name=__file__.split("/")[-1][:-3])
+"""@private"""
+def _docformat(**kwargs):
+    def decorator(func):
+        func.__doc__ = func.__doc__.format(**kwargs)
+        return func
+    return decorator
 
 
 
 
 class PersonDates(unittest.TestCase):
+    ""
+    _birthdate_failure_threshold = 5
+    _death_date_failure_threshold = 3
+    _minimum_age_failure_threshold = 4
+    _maximum_age_failure_threshold = 16
 
     @staticmethod
     def _date_column(column):
@@ -34,16 +45,13 @@ class PersonDates(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """@private"""
         os.makedirs("test/results", exist_ok=True)
         cls.people = pl.read_csv("data/person.csv", infer_schema=False).with_columns(
             cls._date_column("born"), cls._date_column("dead"),
         )
         cls.minimum_age = 20
         cls.maximum_age = 90
-        cls.birthdate_failure_threshold = 5
-        cls.death_date_failure_threshold = 3
-        cls.minimum_age_failure_threshold = 4
-        cls.maximum_age_failure_threshold = 16
         cls.birthdate_failures = []
         cls.death_date_failures = []
         cls.minimum_age_failures = []
@@ -51,11 +59,12 @@ class PersonDates(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        """@private"""
         for threshold_name, failures, threshold in (
-            ("birthdate_failure_threshold", cls.birthdate_failures, cls.birthdate_failure_threshold),
-            ("death_date_failure_threshold", cls.death_date_failures, cls.death_date_failure_threshold),
-            ("minimum_age_failure_threshold", cls.minimum_age_failures, cls.minimum_age_failure_threshold),
-            ("maximum_age_failure_threshold", cls.maximum_age_failures, cls.maximum_age_failure_threshold),
+            ("birthdate_failure_threshold", cls.birthdate_failures, cls._birthdate_failure_threshold),
+            ("death_date_failure_threshold", cls.death_date_failures, cls._death_date_failure_threshold),
+            ("minimum_age_failure_threshold", cls.minimum_age_failures, cls._minimum_age_failure_threshold),
+            ("maximum_age_failure_threshold", cls.maximum_age_failures, cls._maximum_age_failure_threshold),
         ):
             if len(failures) < threshold:
                 logger.info(
@@ -77,15 +86,17 @@ class PersonDates(unittest.TestCase):
                         f.write(json.dumps(failure, ensure_ascii=False, default=str) + "\n")
 
 
+    @_docformat(threshold=_birthdate_failure_threshold)
     def test_birthdates_before_1900(self):
         """
-        Guarantee: No increase beyond the baseline in unusable or post-1899 birth dates.
+        **Guarantee**: No increase beyond the baseline in unusable or post-1899 birth dates.
 
         Check every non-null `born` value. It must describe a real calendar
         date in YYYY, YYYY-MM or YYYY-MM-DD format, and its year must be less
         than 1900. Unsupported text, impossible dates such as 1850-02-30, and
         dates in 1900 or later are collected in birthdate_failures. A null
         birth date is not a problem for this test and is skipped.
+        Fail only above birthdate_failure_threshold of -- **{threshold}** --.
         """
         invalid = (
             self.people.filter(
@@ -101,21 +112,23 @@ class PersonDates(unittest.TestCase):
         )
         for person_id, born, reason in invalid.iter_rows():
             self.birthdate_failures.append({"person_id": person_id, "born": born, "reason": reason})
-        logger.warning(f"Late birth date failures: {invalid.height} (threshold: {self.birthdate_failure_threshold})")
+        logger.warning(f"Late birth date failures: {invalid.height} (threshold: {self._birthdate_failure_threshold})")
         self.assertLessEqual(
-            invalid.height, self.birthdate_failure_threshold,
-            f"{invalid.height} invalid or late birth dates; threshold is {self.birthdate_failure_threshold}",
+            invalid.height, self._birthdate_failure_threshold,
+            f"{invalid.height} invalid or late birth dates; threshold is {self._birthdate_failure_threshold}",
         )
 
 
+    @_docformat(threshold=_death_date_failure_threshold)
     def test_death_dates_after_birthdates(self):
         """
-        Guarantee: No increase beyond the baseline in deaths that cannot be placed after birth.
+        **Guarantee**: No increase beyond the baseline in deaths that cannot be placed after birth.
 
         Check rows with both `born` and `dead`; skip rows lacking either date.
         Collect a row in death_date_failures when either date cannot be parsed
         as a real calendar date in YYYY, YYYY-MM or YYYY-MM-DD format, or death
         is earlier than or equal to birth at their shared precision.
+        Fail only above death_date_failure_threshold of -- **{threshold}** --.
         """
         precision = pl.min_horizontal(pl.col("born").str.len_chars(), pl.col("dead").str.len_chars())
         invalid = (
@@ -135,22 +148,24 @@ class PersonDates(unittest.TestCase):
             self.death_date_failures.append({
                 "person_id": person_id, "born": born, "dead": dead, "reason": reason,
             })
-        logger.warning(f"Death-date failures: {invalid.height} (threshold: {self.death_date_failure_threshold})")
+        logger.warning(f"Death-date failures: {invalid.height} (threshold: {self._death_date_failure_threshold})")
         self.assertLessEqual(
-            invalid.height, self.death_date_failure_threshold,
-            f"{invalid.height} death-date failures; threshold is {self.death_date_failure_threshold}",
+            invalid.height, self._death_date_failure_threshold,
+            f"{invalid.height} death-date failures; threshold is {self._death_date_failure_threshold}",
         )
 
 
+    @_docformat(threshold=_minimum_age_failure_threshold)
     def test_lived_at_least_minimum_age(self):
         """
-        Guarantee: No increase beyond the baseline in people who did not reach minimum_age.
+        **Guarantee**: No increase beyond the baseline in people who did not reach minimum_age.
 
         Check rows with both `born` and `dead`. Compare at their shared precision:
         use the difference in years, subtracting one if the known death month/day
         precedes the birthday. Year-only dates use only the difference in years.
         Collect ages below minimum_age, including negative ages, and dates that cannot be
         parsed. Rows lacking either date are skipped.
+        Fail only above minimum_age_failure_threshold of -- **{threshold}** --.
         """
         precision = pl.min_horizontal(pl.col("born").str.len_chars(), pl.col("dead").str.len_chars())
         before_birthday = (
@@ -177,21 +192,22 @@ class PersonDates(unittest.TestCase):
             self.minimum_age_failures.append({
                 "person_id": person_id, "born": born, "dead": dead, "age": age, "reason": reason,
             })
-        logger.warning(f"Minimum-age failures (age < {self.minimum_age}): {invalid.height} (threshold: {self.minimum_age_failure_threshold})")
+        logger.warning(f"Minimum-age failures (age < {self.minimum_age}): {invalid.height} (threshold: {self._minimum_age_failure_threshold})")
         self.assertLessEqual(
-            invalid.height, self.minimum_age_failure_threshold,
-            f"{invalid.height} failures for minimum age {self.minimum_age}; threshold is {self.minimum_age_failure_threshold}",
+            invalid.height, self._minimum_age_failure_threshold,
+            f"{invalid.height} failures for minimum age {self.minimum_age}; threshold is {self._minimum_age_failure_threshold}",
         )
 
 
+    @_docformat(threshold=_maximum_age_failure_threshold)
     def test_lived_at_most_maximum_age(self):
         """
-        Guarantee: No increase beyond the baseline in lifespans exceeding maximum_age.
+        **Guarantee**: No increase beyond the baseline in lifespans exceeding maximum_age.
 
         Check rows with both birth and death dates using completed years at
         their shared precision, as in the minimum-age test. Exactly maximum_age
         is allowed. Collect older ages and unparseable dates; skip rows lacking
-        either date. Fail only above maximum_age_failure_threshold.
+        either date. Fail only above maximum_age_failure_threshold of -- **{threshold}** --.
         """
         precision = pl.min_horizontal(pl.col("born").str.len_chars(), pl.col("dead").str.len_chars())
         before_birthday = (
@@ -213,8 +229,8 @@ class PersonDates(unittest.TestCase):
         )
         for person_id, born, dead, age, reason in invalid.iter_rows():
             self.maximum_age_failures.append({"person_id": person_id, "born": born, "dead": dead, "age": age, "reason": reason})
-        logger.warning(f"Maximum-age failures (age > {self.maximum_age}): {invalid.height} (threshold: {self.maximum_age_failure_threshold})")
-        self.assertLessEqual(invalid.height, self.maximum_age_failure_threshold, f"Lifespans exceeding {self.maximum_age} years exceed the failure threshold")
+        logger.warning(f"Maximum-age failures (age > {self.maximum_age}): {invalid.height} (threshold: {self._maximum_age_failure_threshold})")
+        self.assertLessEqual(invalid.height, self._maximum_age_failure_threshold, f"Lifespans exceeding {self.maximum_age} years exceed the failure threshold")
 
 
 
