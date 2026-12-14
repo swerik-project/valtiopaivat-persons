@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  Birth dates:
+  Birth_dates:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -55,7 +55,7 @@ jobs:
         python -m unittest test.estates
 
 
-  ID integrity:
+  ID_integrity:
     runs-on: ubuntu-latest
     strategy:
       matrix:
