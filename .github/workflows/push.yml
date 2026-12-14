@@ -1,4 +1,4 @@
-name: "valtiopaivat-persons: data integrity tests"
+name: Data Integrity Tests
 
 on:
   push:
