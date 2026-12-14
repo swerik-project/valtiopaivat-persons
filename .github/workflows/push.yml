@@ -15,7 +15,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -38,7 +38,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -61,7 +61,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -84,7 +84,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -107,7 +107,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -130,7 +130,7 @@ jobs:
       matrix:
         python-version: [3.13]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/checkout
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
