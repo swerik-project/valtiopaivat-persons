@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: To cite this reposository, please use these metadata.
+title: "The Swedish Parliament Corpus: Riksdagen Persons"
+version: v0.2.0
+authors:
+  - family-names: Borges
+    given-names: Robert
+    orcid: "https://orcid.org/0000-0002-7647-4048"
+    alias: BobBorges
+  - family-names: Lamela
+    given-names: Matti
+    alias: mlamela
+  - family-names: Schmidt
+    given-names: Friederike
+    alias: FriedaSchmidt-Karsta
+  - given-names: Måns
+    family-names: Magnusson
+    orcid: "https://orcid.org/0000-0002-0296-2719"
+    alias: MansMeg
+date-released: 2024-04-17
+identifiers:
+  - description: Repository basename
+    type: other
+    value: riksdagen-persons
+repository-code: "https://github.com/swerik-project/valtiopaivat-persons"
+url: "https://swerik-project.github.io/valtiopaivat-persons"
+type: dataset

@@ -1,0 +1,12 @@
+{
+    "estate.csv": ["name_fi"],
+    "external-identifiers.csv": ["person_id", "authority", "external_id"],
+    "meeting.csv": ["start", "end", "meeting_id"],
+    "name.csv": ["person_id", "name"],
+    "person.csv": ["person_id"],
+    "representative_in.csv": ["person_id", "meeting_id", "estate_id"],
+    "sources.csv": ["csv", "person_id", "column", "source", "page"],
+    "speaker.csv": ["meeting_id", "estate_id", "start", "end", "speaker_name"],
+    "wiki-id-map.csv": ["person_id"],
+    "wikipedia-url.csv": ["swerik_person_id", "wikipedia_url"]
+}
