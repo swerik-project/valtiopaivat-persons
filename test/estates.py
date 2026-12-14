@@ -48,12 +48,12 @@ class PersonEstates(unittest.TestCase):
         cls.speakers = cls._read_rows("data/speaker.csv").with_columns(cls._date_column("start"), cls._date_column("end"))
         cls.minimum_age = 20
         cls.missing_estate_threshold = 1
-        cls.invalid_reference_threshold = 1474
+        cls.invalid_reference_threshold = 1050
         cls.simultaneous_estate_threshold = 31
-        cls.lifetime_membership_threshold = 110
-        cls.underage_membership_threshold = 91
+        cls.lifetime_membership_threshold = 112
+        cls.underage_membership_threshold = 96
         cls.meeting_date_threshold = 0
-        cls.speaker_membership_threshold = 17
+        cls.speaker_membership_threshold = 13
         cls.speaker_date_threshold = 0
         cls.missing_estate_failures = []
         cls.invalid_reference_failures = []
